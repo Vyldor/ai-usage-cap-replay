@@ -4,6 +4,10 @@
 
 These are simulations on [FreeInference’s public trace](https://huggingface.co/datasets/harvardMadsys/freeinference_agentic_trace). The request order and token counts come from the trace. It records coding agents, where one task can take many requests, so a 1,200-request limit doesn’t carry over to a chat product. We invented the subscription and token prices. One active user stands in for one paid account. We have no evidence about what those people paid or would pay.
 
+## Find a cap from your own database
+
+Run the [local check](#local-check) with a monthly price and target margin. It finds the largest uniform request limit that would have hit your target on that month's traffic. It reports how many requests and accounts would have been affected, including accounts still underwater. No upload, API key, Python packages or account required.
+
 ## Try it in 20 seconds
 
 Download the [ZIP](https://github.com/Vyldor/ai-usage-cap-replay/archive/refs/heads/main.zip), unzip it and run `python3 cap_replay.py` in the extracted folder with Python 3.11 or newer. This example runs offline and reads the included results. It starts with two invented users.
@@ -57,6 +61,32 @@ The second command requires [uv](https://docs.astral.sh/uv/), a recent curl with
 - We assumed \$1 per million uncached input tokens, \$0.10 per million cached input tokens and \$4 per million output tokens. Missing cache counts were treated as zero on 53,277 requests. Four cache counts above input were limited to input. No missing input or output counts in these months.
 - Each request consumes one unit. Prices use integer hundred-millionths of a dollar. The average estimate rounds per user. Chronological replay sums the original cost after the cutoff.
 - The model assumes all users stay, other direct costs are zero, and suppressing later requests costs nothing. Real users can leave, change behavior or miss an important task. Blocking a request can also change the caching or execution of subsequent tasks. One free service cannot stand in for all AI products.
+
+## Local check
+
+Use Python 3.11+, Bash and the SQLite CLI. From the extracted repository, adapt [month.sql](month.sql) once to your schema, plan and closed UTC billing window. The example uses November 2026. Select only active, paying accounts at one net USD price, with one row per billable request. Use a unique event ID for timestamp ties. Include chargeable retries. Validate your totals against billing first. Each cost must be nonnegative decimal USD with up to eight places, no exponent notation. Use decimal text for very small costs.
+
+```sh
+bash check-month.sh /absolute/path/to/usage.db 29 50
+```
+
+This checks a $29 subscription against a 50% model-only margin. SQLite opens read-only. The Python process gets three local fields per line via standard input (numeric group, one-based request sequence, cost in USD, tab separated). It adds costs by request position across accounts in one pass. Memory after the query scales with the longest account history. You can run the command again each month with an updated window.
+
+Try this tiny example without a database:
+
+```sh
+printf '1\t1\t4\n1\t2\t9\n2\t1\t5\n' | python3 plan.py --price 10 --target 50
+```
+
+Two $10 accounts cost $18. Limiting each to one request would avoid $9, block one request for one customer, and leave $11. The output is a simulation. Nothing is enforced.
+
+- **candidate** means review blocked requests, affected customers and remaining losses before considering a limit. The margin target is for the group as a whole.
+- **no_cap_needed** means the observed month already met the target.
+- **no_positive_cap** means even the first request per customer would exceed budget. Review price or unit cost.
+
+Revenue is held constant. Inactive subscriptions, churn, changes in behavior, taxes and unlisted costs are excluded. Test another month before acting. The command never changes production limits.
+
+**Tried a real month?** [Send candid feedback](mailto:hello@vyldor.com?subject=Local%20replay%20feedback). What decision, if any, did this change? Where did you get stuck? No numbers, customer identifiers or logs needed. We will ask separately before quoting you.
 
 ## Try the same question on your own plan
 
