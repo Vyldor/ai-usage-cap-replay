@@ -66,6 +66,10 @@ The second command requires [uv](https://docs.astral.sh/uv/), a recent curl with
 - Each request consumes one unit. Prices use integer hundred-millionths of a dollar. The average estimate rounds per user. Chronological replay sums the original cost after the cutoff.
 - The model assumes all users stay, other direct costs are zero, and suppressing later requests costs nothing. Real users can leave, change behavior or miss an important task. Blocking a request can also change the caching or execution of subsequent tasks. One free service cannot stand in for all AI products.
 
+## What did a delivered result cost?
+
+[Match jobs, retries and itemized charges](RECONCILE.md) to find spend on failed jobs and unmatched charges. Try the offline example with `python3 reconcile.py --demo`.
+
 ## Local check
 
 Use Python 3.11+, Bash and the SQLite CLI. From the extracted repository, adapt [month.sql](month.sql) once to your schema, plan and closed UTC billing window. The example uses November 2026. Select only active, paying accounts at one net USD price, with one row per billable request. Use a unique event ID for timestamp ties. Include chargeable retries. Validate your totals against billing first. Each cost must be nonnegative decimal USD with up to eight places, no exponent notation. Use decimal text for very small costs.
