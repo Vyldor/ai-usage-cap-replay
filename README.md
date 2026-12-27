@@ -1,4 +1,10 @@
-# Testing a $29 AI subscription on 1,056,000 requests
+# Vyldor · AI cost checks
+
+[Watch an OpenRouter key](WATCH.md) · [Check a customer without a file](https://vyldor.github.io/voice-ai-margin/quick.html) · [Match billed retries](RECONCILE.md)
+
+Try `python3 -I watch.py --demo` offline. With a configured monthly cap and a standard key already in your environment, `python3 -I watch.py --watch` checks the budget every 15 minutes. Monitoring only.
+
+## Testing a $29 AI subscription on 1,056,000 requests
 
 **A 1,200-request cap gave our simulated plan a 50.21% margin in July. In August the same cap would have blocked 78.90% of requests and left only 34.51% after model costs.**
 
