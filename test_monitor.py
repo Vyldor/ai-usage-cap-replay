@@ -61,4 +61,27 @@ class Monitor(unittest.TestCase):
         for tbl in ('vyldor_monthly','vyldor_totals'):
             self.db.execute('UPDATE '+tbl+' SET month=substr(month,2)')
         self.db.commit()
+        pending = subprocess.run(shlex.split(cmd), capture_output=True, text=True)
+        self.assertIn('Waiting for billing', pending.stderr)
+        self.assertFalse(pending.stdout)
+        self.db.execute('CREATE TABLE vyldor_close AS SELECT month,1 AS billing_final,1 AS usage_final FROM vyldor_totals')
+        self.db.commit()
         self.assertIn('2 of 3',subprocess.check_output(shlex.split(cmd),text=True))
+
+    def test_partial_and_corrected(self):
+        day = date(2027,1,6)
+        self.db.executescript("""
+        CREATE TABLE vyldor_close(month,billing_final,usage_final);
+        INSERT INTO vyldor_close VALUES ('2026-11',1,1),('2026-12',1,0);
+        """)
+        self.assertEqual(run(self.path,day,30)['status'],'provisional')
+        with self.assertRaises(ValueError):
+            run(self.path,day,30,True)
+        self.db.executescript("""
+        UPDATE vyldor_monthly SET ai_usd='62.046' WHERE account='private-B';
+        UPDATE vyldor_totals SET ai_usd='64.046' WHERE month='2026-12';
+        UPDATE vyldor_close SET usage_final=1;
+        """)
+        a=run(self.path,day,30,True)
+        self.assertEqual(a['latest']['loss_gap_usd'],'14.04600000')
+        self.assertEqual(a,run(self.path,day,30,True))

@@ -1,5 +1,7 @@
 # Monthly margin report
 
+**Try it first** with `python3 demo.py`. Three fictional accounts contribute $15 together, yet two individually lose $14 combined. No setup, uploads or credentials. The example database is temporary.
+
 Already using Vyldor Connect with SQLite? Run this beside your database from a trusted checkout. No third-party packages, payment credentials, exports or cloud account needed.
 
 ```sh
@@ -16,6 +18,12 @@ For other SQLite databases, expose two read-only views once. Limit them to the s
 | vyldor_totals | accounts, units, revenue_usd, ai_usd, other_usd |
 
 Month is YYYY-MM. Use unique nonempty text account codes, integer counts and unsigned USD decimal text up to 8 places. Zero revenue, missing values, duplicate accounts and unreconciled amounts halt the report. Source the monthly control row independently from billing and provider totals. Identical errors in both views cannot be detected. Output excludes identifiers. Aggregates are commercially sensitive.
+
+## Late provider charges
+
+The default report is provisional unless a third view, `vyldor_close(month,billing_final,usage_final)`, has exactly one row per selected month with both flags set to integer 1. Derive these flags from independent billing and usage close signals. A calendar boundary alone cannot prove completeness. A correction requires reopening the affected month until both sources reconcile again.
+
+Run `python3 monitor.py /absolute/path/to/usage.db --require-closed` for strict mode. The scheduled job always uses this mode. If confirmation is missing, it emits a notice and exits with an error without publishing amounts. After a delayed close, rerun the job in the same calendar month. The script recomputes from scratch each time.
 
 ## Optional automatic delivery on Linux
 
