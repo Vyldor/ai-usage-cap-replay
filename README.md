@@ -4,6 +4,8 @@
 
 These are simulations on [FreeInference’s public trace](https://huggingface.co/datasets/harvardMadsys/freeinference_agentic_trace). The request order and token counts come from the trace. It records coding agents, where one task can take many requests, so a 1,200-request limit doesn’t carry over to a chat product. We invented the subscription and token prices. One active user stands in for one paid account. We have no evidence about what those people paid or would pay.
 
+[Check actual paid amounts monthly](MONITOR.md) · [Try two amounts in your browser](https://vyldor.github.io/voice-ai-margin/quick.html)
+
 ## Find a cap from your own database
 
 Run the [local check](#local-check) with a monthly price and target margin. It finds the largest uniform request limit that would have hit your target on that month's traffic. It reports how many requests and accounts would have been affected, including accounts still underwater. No upload, API key, Python packages or account required.
