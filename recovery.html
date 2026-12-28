@@ -1,0 +1,94 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vyldor · Revenue Recovery</title>
+<style>
+*{box-sizing:border-box}body{max-width:780px;margin:auto;padding:32px 22px 80px;color:#151714;font:16px/1.5 system-ui}header,article,.line{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header b{font-size:27px;letter-spacing:-1.6px}small,p{color:#626660}h1{font-size:clamp(34px,6vw,52px);line-height:1.04;letter-spacing:-.055em;margin:60px 0 16px}button,input,select{font:inherit;border:1px solid #d5dad1;border-radius:12px;padding:12px;background:white;color:inherit;max-width:100%}input,select{display:block;width:100%;margin:5px 0 16px}button{border-radius:26px;cursor:pointer;margin:8px 0 12px}button.primary{color:white;background:#171916}button:disabled{opacity:.5}section{margin:18px 0;padding:24px;border-radius:22px;background:#f4f6f1}article{padding:16px 0;border-top:1px solid #dfe3db;overflow-wrap:anywhere}label{flex:1;min-width:140px;font-size:14px}small{display:block}h2{font-size:34px;letter-spacing:-.04em;margin:0 0 16px}#msg{color:#853807}input[type=checkbox]{display:inline;width:auto;margin-right:8px}
+</style>
+<header><b>vyldor</b><small>Revenue Recovery · Local</small></header>
+<h1>Check last month’s invoices</h1>
+<p>Vapi minutes against Stripe invoice lines. Read only. Checks repeat every six hours while running.</p>
+<div id="msg" role="status"></div><main id="result"></main>
+<button class="primary" id="run" hidden>Check now</button> <button id="edit" hidden>Connect accounts</button>
+<section id="form" hidden>
+<h2 id="period"></h2>
+<p>Select a customer and all their dedicated assistants. Use USD plans billed by total minutes per UTC calendar month.</p>
+<label>Stripe customer<select id="customer"></select></label>
+<div id="assistants"></div>
+<label>Monthly base price<select id="base"></select></label>
+<label>Overage price<select id="extra"></select></label>
+<div class="line"><label>Included minutes<input id="included" inputmode="decimal"></label><label>Extra free minutes<input id="grace" value="0" inputmode="decimal"></label><label>US cents per minute<input id="cents" inputmode="decimal"></label></div>
+<label>Terms valid through<input id="until" type="month"></label>
+<button id="save" class="primary">Save and check</button> <button id="cancel">Cancel</button></section>
+<script>
+const $=id=>document.getElementById(id),token=location.hash.slice(1)||sessionStorage.getItem('local');
+if(token)sessionStorage.setItem('local',token);
+history.replaceState(null,'','/');
+let setup,latest,busy=false;
+const usd=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
+function add(el,tag,text){const node=document.createElement(tag);node.textContent=text;el.append(node);return node}
+async function call(op,plans){
+ const res=await fetch('/check',{method:'POST',headers:{Authorization:token,'Content-Type':'application/json'},body:JSON.stringify({op,plans})});
+ if(!res.ok)throw Error('Restart the local app to reconnect.');
+ const data=await res.json();if(data.error)throw Error(data.error);return data
+}
+async function task(fn){
+ if(busy)return;busy=true;$('msg').textContent='Checking…';
+ for(const b of document.querySelectorAll('button'))b.disabled=true;
+ try{await fn();$('msg').textContent=''}catch(e){$('msg').textContent=e.message}
+ finally{busy=false;for(const b of document.querySelectorAll('button'))b.disabled=false}
+}
+function display(r){
+ const root=$('result');root.replaceChildren();
+ if(r.error){add(root,'p',r.error);return}
+ latest=r.checked;document.title=(r.alerts?'('+r.alerts+') ':'')+'Vyldor · Revenue Recovery';
+ const box=add(root,'section','');
+ add(box,'small',r.period+' UTC · '+r.mode+' · '+r.checked);
+ add(box,'h2',usd(r.review_cents)+' to review');
+ add(box,'p',r.checked_assistants+' of '+r.active_assistants+' active assistants checked · '+r.unchecked_minutes+' minutes outside this check');
+ for(const a of r.accounts){
+  const row=add(box,'article',''),detail=add(row,'div','');
+  add(detail,'b',a.customer+' · '+a.state);
+  if(a.reason){add(detail,'small',a.reason);continue}
+  add(detail,'small',a.minutes+' used · '+a.expected+' billable overage · '+a.billed+' invoiced');
+  if(a.spread_cents!=null)add(detail,'small',usd(a.gross_cents)+' in Stripe lines − '+usd(a.vapi_cents)+' Vapi cost = '+usd(a.spread_cents)+' before other costs');
+  else add(detail,'small','Vapi cost comparison unavailable');
+  if(a.pace_cents!=null)add(detail,'small','Current month at this pace: '+usd(a.pace_cents)+(a.pace_over_base_cents?' · '+usd(a.pace_over_base_cents)+' above last base fee before overages':''));
+  add(detail,'small',a.invoices.join(', '));
+  add(row,'strong',usd(a.difference_cents))
+ }
+ if(r.current_costs==='unavailable')add(box,'small','Current forecast unavailable.');
+ add(box,'small','Drafts, possible excess charges and unresolved accounts stay outside the review total. Check credits and late charges before acting.');
+}
+function options(id,values){const e=$(id);e.replaceChildren(new Option('Select…',''));for(const [v,t] of values)e.add(new Option(t,v))}
+function load(){
+ const p=setup.plans.find(x=>x.customer===$('customer').value);
+ for(const k of ['base','extra','included','grace','cents'])$(k).value=p?.[k]??(k==='grace'?'0':'');
+ $('until').value=p?.through_month??setup.period;
+ for(const el of $('assistants').querySelectorAll('input'))el.checked=p?.assistants.includes(el.value)??false
+}
+$('customer').onchange=load;
+$('extra').onchange=()=>{$('cents').value=setup.prices[$('extra').value]??''};
+$('edit').onclick=()=>task(async()=>{
+ setup=await call('setup');
+ $('period').textContent=setup.period+' · '+(setup.live?'live':'test');
+ options('customer',setup.customers.map(c=>[c,c+(setup.plans.some(p=>p.customer===c)?' · saved':'')]));
+ for(const id of ['base','extra'])options(id,Object.entries(setup.prices).map(([v,n])=>[v,v+' · '+(n??'?')+'¢']));
+ $('assistants').replaceChildren();
+ for(const [a,m] of Object.entries(setup.assistants)){
+ const label=add($('assistants'),'label','');label.style.display='block';const el=add(label,'input','');el.type='checkbox';el.value=a;label.append(a+' · '+m+' min')}
+ load();$('form').hidden=false
+});
+$('cancel').onclick=()=>{$('form').hidden=true};
+$('save').onclick=()=>task(async()=>{
+ const p={assistants:[...$('assistants').querySelectorAll(':checked')].map(e=>e.value),from_month:setup.period,through_month:$('until').value};
+ for(const k of ['customer','base','extra','included','grace','cents'])p[k]=$(k).value.trim();
+ const plans=setup.plans.filter(x=>x.customer!==p.customer).concat(p);
+ const r=await call('save',plans);$('form').hidden=true;$('run').hidden=false;display(r)
+});
+$('run').onclick=()=>task(async()=>{display(await call('scan'))});
+async function status(initial){
+ const s=await call('status');$('edit').hidden=false;$('run').hidden=!s.configured;
+ if(s.report&&(s.report.error||s.report.checked!==latest))display(s.report);
+ if(initial&&s.configured&&!s.report)display(await call('scan'))
+}
+task(()=>status(true));setInterval(()=>{if(!busy&&$('form').hidden)task(()=>status(false))},60000);
+</script></html>

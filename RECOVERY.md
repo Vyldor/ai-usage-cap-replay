@@ -1,0 +1,26 @@
+# Revenue Recovery · Vapi and Stripe
+
+[Check a single account in the browser](https://vyldor.github.io/voice-ai-margin/recovery.html) · [Download the local monitor](https://github.com/Vyldor/ai-usage-cap-replay/releases/download/v0.9.0/Vyldor-Recovery.zip)
+
+Check one closed calendar month across many customers. Compare minutes above the allowance with quantities on Stripe invoices. See which accounts cost more in Vapi than the combined base and usage lines. No automatic charges, refunds, routing changes or service blocks.
+
+### First connection
+
+1. Unzip on a trusted machine with Python 3.11+. On macOS open **Vyldor Recovery.command**. It creates a private environment and installs the Stripe Python SDK from PyPI. For other platforms create a virtual environment, install `stripe==17.2.0` and run `python recovery_app.py`.
+2. Provide a [restricted Stripe key](https://docs.stripe.com/keys) with read access to invoices and a [Vapi private key](https://docs.vapi.ai/api-reference/analytics/get) at the hidden terminal prompts or through your secret manager as STRIPE_RESTRICTED_KEY and VAPI_PRIVATE_KEY. Use an isolated Vapi workspace for Stripe test data. Never share keys in chat or email. The app keeps them in process memory. Rotate them at the provider if exposed.
+3. Choose **Connect accounts**. Select one Stripe customer and all their dedicated Vapi assistants. Select the monthly base and per-minute prices from recent invoice lines. Confirm the rate, included minutes, any additional waived minutes and the last month with identical terms. If a price is missing, a contract changed or exemptions vary, leave that account out. Repeat for other customers.
+4. Choose **Save and check**. Use **Check now** any time. Keep the process running for checks every six hours. The browser refreshes reports while open. Reopening with the same keys reloads the mapping. If keys rotate, confirm mappings again. Close the terminal process to stop the server. No cloud account is created.
+
+For unattended runs schedule `python recovery_app.py --once` with the same environment after setup. Standard output contains private JSON with customer and invoice IDs. Exit 2 indicates held accounts, 1 an unavailable scan. Keep logs private. Check coverage even on exit 0. Local mappings and latest successful results are under ~/.config/vyldor/recovery, scoped to the supplied pair of keys. Check the timestamp before using a saved report.
+
+### Coverage
+
+Use only with fixed USD per-minute overages on **aggregate Vapi minutes**, dedicated assistants and one non-prorated monthly base line per customer. A shared allowance can cover several assistants. Extra free minutes are a fixed waiver per month for the selected term. Avoid overlapping plans, per-call rounding, varying grace, external billing and negotiated credits. Confirm assistant assignments held for the entire month.
+
+The check starts two days after the UTC month closes. It requests Vapi grouped and control totals for minutes and cost, plus the current cost pace. Stripe invoices created from 32 days before that month through the check are paginated per customer. Only exact month line periods are compared (next midnight or last second). Include draft lines, exclude void invoices. Unknown adjustments, discounts, credits and mismatched periods can hold an account. Discovery lists up to 3,000 invoices and their embedded prices, reconciliation reads up to 500 invoices per customer and 5,000 lines each. Prices never invoiced may be absent from setup.
+
+A shortfall is the positive difference in overage minutes times the contract rate, rounded half up to cents. Review against late usage, refunds, exceptions and other billing channels before acting. Draft differences and possible excess charges are shown separately. Gross invoice lines include outstanding invoices. Vapi costs may exclude outside providers. Current pace extrapolates month-to-date cost after three days against the previous base fee, before overage revenue. This is a risk indicator. No amount is a claim of cash collected or saved.
+
+[Stripe line items](https://docs.stripe.com/api/invoice-line-item/object) · [Vapi Analytics](https://docs.vapi.ai/api-reference/analytics/get)
+
+Feedback welcome at hello@vyldor.com. A note about whether the result matched your own records is enough. Do not send customer records or secrets.
