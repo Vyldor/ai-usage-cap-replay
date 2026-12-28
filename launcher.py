@@ -6,11 +6,11 @@ import sys
 def main():
     parser = argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
     parser.add_argument('--provider', choices=['vapi','openrouter'])
-    parser.add_argument('--budget', help='monthly USD per Vapi assistant or OpenRouter key')
+    parser.add_argument('--budget', help='monthly USD per Vapi assistant or OpenRouter key. Omit for hourly Vapi trends or the OpenRouter monthly cap')
     parser.add_argument('--email', help='optional recipient via local sendmail')
     mode=parser.add_mutually_exclusive_group()
     mode.add_argument('--demo',action='store_true',help='offline example only')
-    mode.add_argument('--once',action='store_true',help='check live totals once instead of every 15 minutes')
+    mode.add_argument('--once',action='store_true',help='check live totals once instead of monitoring continuously')
     args=parser.parse_args()
     provider=args.provider
     if args.demo:

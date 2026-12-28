@@ -1,5 +1,15 @@
 # Which voice assistant is using up its monthly budget?
 
+## No budget required
+
+Run `python3 -I vyldor.pyz --provider vapi` from the [release](START.md) on a server with VAPI_PRIVATE_KEY set. Try `--demo` offline first. No additional services or accounts required.
+
+Once an hour we compare the 24 hours ending at the last full UTC hour against the preceding seven days divided by seven. A change must reach both $5 per day and 50% over the baseline for that assistant. With no earlier calls, $5 triggers a new activity notice. These are pilot defaults. The provider may revise costs, and weekday patterns or little history can produce false alarms. An incomplete or inconsistent response returns UNAVAILABLE. A steady high bill will not trigger this mode.
+
+For example, 70 calls costing $70 over a week imply $10 per day. If five calls cost $20 today, lower volume accounts for −$5 and higher average cost accounts for +$15. The net increase is $10. Review duration, providers and routing before drawing conclusions. A change in the affected assistants or the dominant driver triggers an update. Amount changes alone do not repeat the alert.
+
+## Fixed monthly budget
+
 With a private Vapi key already in your server environment as VAPI_PRIVATE_KEY, start this worker from a trusted copy under Python 3.11+. Set the monthly USD ceiling **per assistant**, for example $49.
 
 ```sh

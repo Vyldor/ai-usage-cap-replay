@@ -20,7 +20,7 @@ class Launcher(unittest.TestCase):
             self.assertIn('Configure one',self.invoke(**env).stderr)
 
     def test_voice_budget(self):
-        self.assertIn('per assistant',self.invoke(VAPI_PRIVATE_KEY='invalid').stderr)
+        self.assertIn('per assistant',self.invoke('--budget','0',VAPI_PRIVATE_KEY='invalid').stderr)
 
     def test_offline(self):
         self.assertIn('cannot send',self.invoke('--demo','--email','a@example.org').stderr)
