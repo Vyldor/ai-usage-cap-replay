@@ -4,6 +4,10 @@
 
 Check one closed calendar month across many customers. Compare minutes above the allowance with quantities on Stripe invoices. See which accounts cost more in Vapi than the combined base and usage lines. No automatic charges, refunds, routing changes or service blocks.
 
+### Check one invoice before connecting
+
+[Follow the pooled minutes example](https://www.vyldor.com/voice-ai-billing) or [open the calculator](https://www.vyldor.com/minutes?from=voicegithub) and select **Try an example**. With 725 minutes used, 500 included and 25 waived, there are 200 extra minutes. If 100 have been invoiced at $0.20 per minute, review a possible $20 difference. Check the agreed rounding rule and any credits before acting.
+
 ### Check a closed month without installing software
 
 [Open Revenue Recovery](https://www.vyldor.com/app/recovery), review the data requirements and choose **Connect**. Approve Stripe and Vapi US separately. The web app checks the previous UTC calendar month. Access lasts up to one hour. Only connect eligible workspaces whose results exclude personal details, messages and sensitive data.
