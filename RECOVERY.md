@@ -14,6 +14,14 @@ The web app compares both calculations. When the amounts differ, the customer st
 
 If you compared your own month, use **Send feedback by email** in the report. Tell us which rule you use and whether the result matched. Omit customer information, amounts, keys and invoices.
 
+### Reuse one plan across months in the web app
+
+If your billing system already sets Stripe subscription metadata, set the six fields in the table below the local setup instructions once, omitting `vyldor_month` (seven rows including the month). Set `vyldor_rounding` when you know the rule. Use a dedicated assistant or a comma-separated pool for one customer. No invoice edits are needed each month.
+
+On Connect, Vyldor uses the [subscription snapshot on the finalized invoice](https://docs.stripe.com/api/invoices/object) for an open or paid USD invoice. The base line must belong to that subscription, cover the previous UTC calendar month and have quantity one. A month tag, if present, must match. Updating a subscription today won't change older snapshots. Review missing matches in the report. Conflicting terms require review before using the result.
+
+This shortcut applies only to the web app. It does not renew access or change invoices.
+
 ### Local monitor v0.9.1 · elapsed time only
 
 The following setup and calculation rules apply to the downloadable monitor.
