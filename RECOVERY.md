@@ -14,6 +14,12 @@ The web app compares both calculations. When the amounts differ, the customer st
 
 If you compared your own month, use **Send feedback by email** in the report. Tell us which rule you use and whether the result matched. Omit customer information, amounts, keys and invoices.
 
+### What you get before matching a plan
+
+After Vapi returns a complete month of calls, the web report calculates cost per call, cost per elapsed minute and the difference between elapsed minutes and rounding up each call. If multiple assistants incurred costs, it identifies the largest contributor. These figures use Vapi costs only.
+
+For a faster check without contract terms, each relevant finalized open or paid USD invoice can identify the same dedicated assistant or pool in `vapi_assistant_id` on the invoice. The report can then subtract Vapi costs from invoice lines after the late-invoice waiting period. It skips ambiguous assignments and test invoices. This figure includes outstanding invoices and excludes other operating costs. It cannot establish profit or missed overages. For an overage check, use the terms below.
+
 ### Reuse one plan across months in the web app
 
 If your billing system already sets Stripe subscription metadata, set the six fields in the table below the local setup instructions once, omitting `vyldor_month` (seven rows including the month). Set `vyldor_rounding` when you know the rule. Use a dedicated assistant or a comma-separated pool for one customer. No invoice edits are needed each month.
