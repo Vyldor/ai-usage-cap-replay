@@ -1,6 +1,10 @@
 # Vyldor · AI cost checks
 
-[Check Vapi minutes against Stripe invoices](RECOVERY.md) · [Start with one file](START.md) · [Monitor Vapi assistants](VAPI.md) · [Watch an OpenRouter key](WATCH.md) · [Check a customer without a file](https://vyldor.github.io/voice-ai-margin/quick.html) · [Match billed retries](RECONCILE.md)
+[Open Revenue Recovery in Vyldor](https://www.vyldor.com/app/recovery) · [Listed on FinOps Hub](https://hub.finopsweekly.com/open-source/vyldor-ai-usage-cap-replay)
+
+For a fixed per-minute USD plan, use Stripe and a US Vapi account to check the previous UTC calendar month. Approve access in the browser. Confirm missing plan details in the app. Connection sessions expire within an hour. Use workspaces without customer contact details, messages or sensitive data.
+
+[Local Vapi and Stripe monitor](RECOVERY.md) · [Start with one file](START.md) · [Monitor Vapi assistants](VAPI.md) · [Watch an OpenRouter key](WATCH.md) · [Check a customer without a file](https://vyldor.github.io/voice-ai-margin/quick.html) · [Match billed retries](RECONCILE.md)
 
 Try `python3 -I watch.py --demo` offline. With a configured monthly cap and a standard key already in your environment, `python3 -I watch.py --watch` checks the budget every 15 minutes. Monitoring only.
 
