@@ -13,24 +13,25 @@ import time
 from watch import UTC, analyze, deliver, value
 
 
-def request_body(now,start=None):
+def request_body(now,start=None,minutes=False):
     start = start or now.replace(day=1,hour=0,minute=0,second=0,microsecond=0)
     interval = dict(start=start.isoformat().replace('+00:00','Z'),
                     end=now.isoformat().replace('+00:00','Z'), timezone='UTC')
-    ops = [dict(operation='sum',column='cost',alias='spend'),
+    field='minutesUsed' if minutes else 'cost'
+    ops = [dict(operation='sum',column=field,alias='spend'),
            dict(operation='count',column='id',alias='calls'),
-           dict(operation='count',column='cost',alias='priced')]
+           dict(operation='count',column=field,alias='priced')]
     base = dict(table='call',operations=ops,timeRange=interval)
     return dict(queries=[dict(base,name='allCalls'),
                          dict(base,name='byAssistant',groupBy=['assistantId'])])
 
 
-def fetch(token,now,start=None):
+def fetch(token,now,start=None,minutes=False):
     if not token or not re.fullmatch(r'[A-Za-z0-9._-]{8,512}',token):
         raise ValueError
     conn=http.client.HTTPSConnection('api.vapi.ai',timeout=18)
     try:
-        conn.request('POST','/analytics',body=json.dumps(request_body(now,start)),
+        conn.request('POST','/analytics',body=json.dumps(request_body(now,start,minutes)),
                      headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'})
         r=conn.getresponse()
         if r.status!=200:
@@ -94,6 +95,20 @@ def summarize(payload,now,budget):
     return (now.strftime('%Y-%m'),tuple(sorted(events))), '\n'.join(lines)
 
 
+def minute_report(payload,now,limit):
+    records,total=validate(payload)
+    lines=[f'Vapi | {now:%Y-%m} UTC | {total:,.2f} minutes reported across {len(records)} assistants']
+    events=[]
+    for key,(n,used) in sorted(records.items(),key=lambda i:-i[1][1]):
+        state='LIMIT' if used>=limit else 'NEAR' if used>=limit*D('.8') else 'OK'
+        if state!='OK':
+            events.append((key,state))
+        lines.append(f'{key}: {state} | {int(n)} calls | {used:,.2f} minutes | '
+                     f'{abs(limit-used):,.2f} minutes {"over" if used>limit else "left"}')
+    lines.append('Per assistant. Vapi minutes may differ from separately billed carrier minutes. No calls blocked.')
+    return ('minutes '+now.strftime('%Y-%m'),tuple(sorted(events))), '\n'.join(lines)
+
+
 def example():
     return [dict(name='allCalls',result=[dict(calls=100,priced=100,spend=55)]),
             dict(name='byAssistant',result=[
@@ -108,7 +123,7 @@ def notify(state,body,email):
     summary=body.splitlines()[0]
     if state[0]!='UNAVAILABLE':
         summary+=f'\n{len(state[1])} assistants triggered an alert. See private server logs for IDs.'
-    deliver(email,'Vapi '+('unavailable' if state[0]=='UNAVAILABLE' else 'spend change' if state[0]=='trend' else 'budget check'),summary)
+    deliver(email,'Vapi '+('unavailable' if state[0]=='UNAVAILABLE' else 'minute check' if state[0].startswith('minutes ') else 'spend change' if state[0]=='trend' else 'budget check'),summary)
     if body!=summary:
         print(body,flush=True)
 
@@ -117,15 +132,21 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--demo',action='store_true')
     parser.add_argument('--watch',action='store_true')
+    parser.add_argument('--minutes',help='Monthly Vapi minutes per assistant instead of USD')
     parser.add_argument('--budget',help='Monthly Vapi call cost budget per assistant in USD. Omit for hourly trend checks.')
     parser.add_argument('--email',help='Optional alerts through local sendmail')
     args=parser.parse_args()
+    if args.minutes is not None and (args.budget is not None or not re.fullmatch(r'[1-9][0-9]{0,8}',args.minutes)):
+        parser.error('Choose a positive whole number of minutes instead of --budget.')
     if args.email and not re.fullmatch(r'[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}',args.email):
         parser.error('Expected one mailbox')
     if args.demo:
         if args.watch or args.email:
             parser.error('Demo works offline only.')
         print('SIMULATION | Fictional usage')
+        if args.minutes:
+            print(minute_report(example(),dt.datetime(2026,11,21,tzinfo=UTC),D(args.minutes))[1])
+            return 0
         from trends import compare
         print(compare(example(),example(),dt.datetime(2026,11,21,tzinfo=UTC))[1])
         return 0
@@ -138,7 +159,9 @@ def main():
     while True:
         now=dt.datetime.now(UTC)
         try:
-            if args.budget is None:
+            if args.minutes:
+                state,body=minute_report(fetch(key,now,minutes=True),now,D(args.minutes))
+            elif args.budget is None:
                 from trends import check
                 state,body=check(key,now)
             else:
@@ -146,7 +169,7 @@ def main():
         except (OSError,ValueError,TypeError,KeyError,AttributeError,ArithmeticError,
                 http.client.HTTPException,RecursionError):
             state=('UNAVAILABLE',())
-            body='Vapi check unavailable or totals incomplete. Verify credentials and grouped call costs. Spend unknown.'
+            body='Vapi minutes unavailable or incomplete. Usage unknown.' if args.minutes else 'Vapi check unavailable or totals incomplete. Verify credentials and grouped call costs. Spend unknown.'
         if state!=previous:
             try:
                 notify(state,body,args.email)
@@ -158,7 +181,7 @@ def main():
                     return 3
         if not args.watch:
             return 2 if state[0]=='UNAVAILABLE' else 0
-        time.sleep(3600 if args.budget is None else 900)
+        time.sleep(3600 if not args.minutes and args.budget is None else 900)
 
 
 if __name__=='__main__':

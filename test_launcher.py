@@ -24,3 +24,11 @@ class Launcher(unittest.TestCase):
 
     def test_offline(self):
         self.assertIn('cannot send',self.invoke('--demo','--email','a@example.org').stderr)
+
+    def test_minutes(self):
+        result=self.invoke('--minutes','49','--demo')
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertIn('minutes over',result.stdout)
+        for args in [['--budget','1'],['--provider','openrouter']]:
+            self.assertIn('Vapi only',self.invoke('--minutes','49','--demo',*args).stderr)
+        self.assertEqual(self.invoke('--minutes','0','--demo').returncode,2)

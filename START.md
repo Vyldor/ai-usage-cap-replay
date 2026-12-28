@@ -1,6 +1,8 @@
 # One file, no package install
 
-[Download vyldor.pyz](https://github.com/Vyldor/ai-usage-cap-replay/releases/download/v0.7.0/vyldor.pyz) from the release. Use Python 3.11+ in a trusted server environment. To inspect or build the file yourself, run `python3 package_watch.py` from the source directory in a clean checkout.
+[Download vyldor.pyz](https://github.com/Vyldor/ai-usage-cap-replay/releases/download/v0.8.0/vyldor.pyz) from the release. Use Python 3.11+ in a trusted server environment. To inspect or build the file yourself, run `python3 package_watch.py` from the source directory in a clean checkout.
+
+**Paid per call but billed per minute?** Use [Vapi minute alerts](VAPI.md) with `python3 -I vyldor.pyz --minutes 490`. Replace 490 with your own monthly review threshold per assistant. Add `--demo` for offline sample data.
 
 **No budget yet?** If VAPI_PRIVATE_KEY is already set, run `python3 -I vyldor.pyz --provider vapi` for hourly checks against recent history. Add `--once` for a single reading. This mode reports increases and likely drivers, without enforcing limits.
 
