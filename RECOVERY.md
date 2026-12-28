@@ -1,6 +1,6 @@
 # Revenue Recovery · Vapi and Stripe
 
-[Check a single account in the browser](https://vyldor.github.io/voice-ai-margin/recovery.html) · [Download the local monitor](https://github.com/Vyldor/ai-usage-cap-replay/releases/download/v0.9.0/Vyldor-Recovery.zip)
+[Check a single account in the browser](https://vyldor.github.io/voice-ai-margin/recovery.html) · [Download the local monitor](https://github.com/Vyldor/ai-usage-cap-replay/releases/download/v0.9.1/Vyldor-Recovery.zip)
 
 Check one closed calendar month across many customers. Compare minutes above the allowance with quantities on Stripe invoices. See which accounts cost more in Vapi than the combined base and usage lines. No automatic charges, refunds, routing changes or service blocks.
 
@@ -24,3 +24,26 @@ A shortfall is the positive difference in overage minutes times the contract rat
 [Stripe line items](https://docs.stripe.com/api/invoice-line-item/object) · [Vapi Analytics](https://docs.vapi.ai/api-reference/analytics/get)
 
 Feedback welcome at hello@vyldor.com. A note about whether the result matched your own records is enough. Do not send customer records or secrets.
+
+### One-click mode for existing integrations
+
+On a fresh setup choose **Check tagged Stripe invoices** instead of selecting accounts manually. This mode requires your billing system to supply the following metadata on at least one non-void invoice per customer for each closed calendar month.
+
+| Invoice metadata | Example |
+|---|---|
+| vyldor_month | 2026-11 |
+| vapi_assistant_id | assistant-a,assistant-b |
+| vyldor_base | price_Base |
+| vyldor_extra | price_Usage |
+| vyldor_included | 500 |
+| vyldor_grace | 25 |
+| vyldor_cents | 20 |
+
+The app reads the tags again on every scan and never writes to Stripe. Untagged customers are outside this mode. Verify the count and minutes outside the check. Conflicting terms or reuse of an assistant across customers stop the scan. Use one workspace per key pair. To switch modes, stop the app and back up and remove only its local plans.json file. Use the same keys to reopen.
+
+### Optional vendor and quality checks
+
+Set VYLDOR_EVIDENCE_DB to a trusted local SQLite file populated using [evidence.sql](evidence.sql). These additional checks run alongside each invoice scan.
+
+* Supply a closed vendor statement and independent, deduplicated usage costs for exactly the same scope in USD microdollars, excluding taxes or credits on both sides. A positive difference means the statement is higher. Missing records or a mismatched event count pause the comparison.
+* For every evaluated alternative, include the same representative jobs and a consistent baseline. Include retry, fallback and review costs. Use independently scored pass flags (0 or 1), measured latencies and the contractual deadline per job. A candidate qualifies for review when at least 100 matched jobs all pass, all meet their deadline and total cost is lower. The difference applies only to those jobs. A missing job across all candidates cannot be detected. No model or route changes automatically.

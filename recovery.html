@@ -7,7 +7,7 @@
 <h1>Check last month’s invoices</h1>
 <p>Vapi minutes against Stripe invoice lines. Read only. Checks repeat every six hours while running.</p>
 <div id="msg" role="status"></div><main id="result"></main>
-<button class="primary" id="run" hidden>Check now</button> <button id="edit" hidden>Connect accounts</button>
+<button class="primary" id="auto" hidden>Check tagged Stripe invoices</button> <button class="primary" id="run" hidden>Check now</button> <button id="edit" hidden>Connect accounts</button>
 <section id="form" hidden>
 <h2 id="period"></h2>
 <p>Select a customer and all their dedicated assistants. Use USD plans billed by total minutes per UTC calendar month.</p>
@@ -55,6 +55,19 @@ function display(r){
   add(detail,'small',a.invoices.join(', '));
   add(row,'strong',usd(a.difference_cents))
  }
+ if(r.evidence){
+ const extra=add(root,'section',''),v=r.evidence.vendor;
+ add(extra,'b','Provider invoice');
+ add(extra,'p',v?usd(v.invoice_micro/10000)+' billed · '+usd(v.usage_micro/10000)+' in usage · '+usd(v.difference_micro/10000)+' difference':'Check the invoice and usage coverage.');
+ add(extra,'b','Alternative routes');
+ for(const item of r.evidence.comparisons||[]){
+ const row=add(extra,'article','');
+ add(row,'div',item.candidate+' · '+item.jobs+' jobs · '+item.failed+' failed · '+item.slow+' late');
+ add(row,'strong',item.review?usd(item.delta_micro/10000)+' lower on tested jobs':'Hold');
+ }
+ if(!r.evidence.comparisons)add(extra,'p','No verified comparison available.');
+ add(extra,'small','Review eligible routes before switching. Test costs exclude any unrecorded fees.');
+ }
  if(r.current_costs==='unavailable')add(box,'small','Current forecast unavailable.');
  add(box,'small','Drafts, possible excess charges and unresolved accounts stay outside the review total. Check credits and late charges before acting.');
 }
@@ -75,18 +88,19 @@ $('edit').onclick=()=>task(async()=>{
  $('assistants').replaceChildren();
  for(const [a,m] of Object.entries(setup.assistants)){
  const label=add($('assistants'),'label','');label.style.display='block';const el=add(label,'input','');el.type='checkbox';el.value=a;label.append(a+' · '+m+' min')}
- load();$('form').hidden=false
+ load();$('auto').hidden=true;$('form').hidden=false
 });
-$('cancel').onclick=()=>{$('form').hidden=true};
+$('cancel').onclick=()=>{$('form').hidden=true;$('auto').hidden=!$('run').hidden};
 $('save').onclick=()=>task(async()=>{
  const p={assistants:[...$('assistants').querySelectorAll(':checked')].map(e=>e.value),from_month:setup.period,through_month:$('until').value};
  for(const k of ['customer','base','extra','included','grace','cents'])p[k]=$(k).value.trim();
  const plans=setup.plans.filter(x=>x.customer!==p.customer).concat(p);
  const r=await call('save',plans);$('form').hidden=true;$('run').hidden=false;display(r)
 });
+$('auto').onclick=()=>task(async()=>{display(await call('tagged'));$('edit').hidden=true;$('auto').hidden=true;$('run').hidden=false});
 $('run').onclick=()=>task(async()=>{display(await call('scan'))});
 async function status(initial){
- const s=await call('status');$('edit').hidden=false;$('run').hidden=!s.configured;
+ const s=await call('status');$('auto').hidden=s.configured||!$('form').hidden;$('edit').hidden=s.tagged;$('run').hidden=!s.configured;
  if(s.report&&(s.report.error||s.report.checked!==latest))display(s.report);
  if(initial&&s.configured&&!s.report)display(await call('scan'))
 }

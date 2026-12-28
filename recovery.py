@@ -318,3 +318,45 @@ def discover(now, client, token, live):
         assistants={a: str(m) for a, (_, m) in records.items()},
         live=live,
     )
+
+
+def tagged(now, client, token, live):
+    """Use only explicit month-specific contract metadata on Stripe invoices."""
+    start, _ = month(now)
+    period = start.strftime("%Y-%m")
+    by_customer = {}
+    params = {"created": {"gte": int(start.timestamp()) - 32 * 86400}, "limit": 100}
+    for i, invoice in enumerate(client.v1.invoices.list(params).auto_paging_iter()):
+        inv = invoice.to_dict()
+        require(
+            i < 3000 and inv["livemode"] is live, "Check Stripe mode or invoice volume"
+        )
+        md = inv.get("metadata") or {}
+        if inv["status"] == "void" or md.get("vyldor_month") != period:
+            continue
+        customer = inv["customer"]
+        require(
+            inv["currency"] == "usd" and customer, "Check tagged currency and customer"
+        )
+        p = {
+            k: md.get("vyldor_" + k, "")
+            for k in ("base", "extra", "included", "grace", "cents")
+        }
+        p.update(
+            customer=customer,
+            assistants=sorted(
+                x.strip() for x in md.get("vapi_assistant_id", "").split(",")
+            ),
+            from_month=period,
+            through_month=period,
+        )
+        require(
+            by_customer.setdefault(customer, p) == p,
+            "Conflicting Stripe contract metadata",
+        )
+    plans = list(by_customer.values())
+    require(
+        plans, "No tagged invoices for the last closed month. Use Connect accounts."
+    )
+    check_plans(plans)
+    return plans

@@ -193,9 +193,14 @@ class TestRecovery(unittest.TestCase):
             self.assertEqual(os.stat(app.path).st_mode & 0o777, 0o600)
 
     def test_no_full_key(self):
-        with patch.dict(
-            os.environ, STRIPE_RESTRICTED_KEY="sk_live_doNotUse", VAPI_PRIVATE_KEY="abc"
-        ), self.assertRaises(r.Hold):
+        with (
+            patch.dict(
+                os.environ,
+                STRIPE_RESTRICTED_KEY="sk_live_doNotUse",
+                VAPI_PRIVATE_KEY="abc",
+            ),
+            self.assertRaises(r.Hold),
+        ):
             r.connect()
 
     def test_costs(self):
@@ -228,3 +233,22 @@ class TestRecovery(unittest.TestCase):
         controller.costs(data, [PLAN], NOW, None, lambda *a: 1 / 0)
         self.assertEqual(data["closed_costs"], "unavailable")
         self.assertEqual(data["review_cents"], 340)
+
+    def test_auto(self):
+        self.inv["metadata"] = {
+            "vyldor_month": "2026-11",
+            "vapi_assistant_id": "demo-a,demo-b",
+            **{
+                "vyldor_" + k: PLAN[k]
+                for k in ("base", "extra", "included", "grace", "cents")
+            },
+        }
+        plans = r.tagged(NOW, client_for(self.inv), None, False)
+        self.assertEqual(self.scan(plans[0])["review_cents"], 340)
+        self.inv["metadata"]["vyldor_month"] = "2026-10"
+        with self.assertRaises(r.Hold):
+            r.tagged(NOW, client_for(self.inv), None, False)
+
+    def test_no_inferred_plan(self):
+        with self.assertRaises(r.Hold):
+            r.tagged(NOW, client_for(self.inv), None, False)

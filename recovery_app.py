@@ -15,6 +15,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import controller
+import evidence
+from recovery import tagged
 from recovery import UTC, Hold, audit, check_plans, connect, discover, require
 
 
@@ -37,8 +39,16 @@ class Controller:
 
     def scan(self, plans):
         now = dt.datetime.now(UTC)
+        if plans == "tagged":
+            plans = tagged(now, *self.source)
         result = audit(plans, now, *self.source)
         controller.costs(result, plans, now, self.source[1])
+        path = os.environ.get("VYLDOR_EVIDENCE_DB")
+        if path:
+            try:
+                result["evidence"] = evidence.read(path, result["period"])
+            except (OSError, evidence.sqlite3.Error):
+                result["evidence"] = {"vendor": None, "comparisons": None}
         result["alerts"] = len(controller.flags(result))
         result["checked"] = dt.datetime.now(UTC).isoformat(timespec="seconds")
         store(self.folder / "latest.json", result)
@@ -48,6 +58,7 @@ class Controller:
             or self.report.get("error")
             or controller.flags(result) != controller.flags(self.report)
             or self.report.get("period") != result["period"]
+            or self.report.get("evidence") != result.get("evidence")
         ):
             print(
                 f"Vyldor | {result['period']} | {result['alerts']} accounts need attention | USD {result['review_cents'] / 100:.2f} to review",
@@ -60,12 +71,29 @@ class Controller:
     def action(self, request):
         with self.lock:
             op = request["op"]
+            if op == "tagged":
+                require(
+                    not self.plans or self.plans == "tagged",
+                    "Existing manual account mappings must remain separate",
+                )
+                result = self.scan("tagged")
+                store(self.path, "tagged")
+                self.plans = "tagged"
+                return result
             if op == "setup":
+                require(
+                    self.plans != "tagged",
+                    "Using Stripe invoice metadata. Remove local plans.json to reset.",
+                )
                 return dict(
                     discover(dt.datetime.now(UTC), *self.source), plans=self.plans
                 )
             if op == "status":
-                return dict(configured=bool(self.plans), report=self.report)
+                return dict(
+                    configured=bool(self.plans),
+                    tagged=self.plans == "tagged",
+                    report=self.report,
+                )
             if op == "save":
                 plans = request["plans"]
                 check_plans(plans)
@@ -79,7 +107,9 @@ class Controller:
         while True:
             time.sleep(60)
             with self.lock:
-                if self.plans and time.monotonic() - self.last >= 21600:
+                if self.plans and (
+                    not self.last or time.monotonic() - self.last >= 21600
+                ):
                     try:
                         self.scan(self.plans)
                     except Exception:
