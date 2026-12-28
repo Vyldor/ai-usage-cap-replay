@@ -18,6 +18,11 @@ If you compared your own month, use **Send feedback by email** in the report. Te
 
 After Vapi returns a complete month of calls, the web report calculates cost per call, cost per elapsed minute and the difference between elapsed minutes and rounding up each call. If multiple assistants incurred costs, it identifies the largest contributor. These figures use Vapi costs only.
 
+The two sources load independently. A failed read does not contribute stale figures to a comparison. The following checks need no customer mapping.
+
+- **Overdue balances.** Stripe live USD invoices must be open, sent for manual payment, have an explicit past due date and have a positive remaining amount. Vyldor sums balances for invoices created from 32 days before the last UTC month began through the scan time. The three largest balances appear first. The list excludes automatic collection and older invoices. Verify pending payments in Stripe. Vyldor sends no reminders and does not add these balances to potential shortfalls.
+- **What changed in call costs.** The last seven UTC days of the previous month are compared with the seven before them using call creation time. Both windows must have calls and positive total duration. Starting with the earlier cost, Vyldor substitutes the later call count, then the later average duration, then the later effective cost per minute. Each step is rounded to cents before subtraction. This explains the arithmetic. A change in the mix of calls can move the effective rate even when the vendor price stays the same.
+
 For a faster check without contract terms, each relevant finalized open or paid USD invoice can identify the same dedicated assistant or pool in `vapi_assistant_id` on the invoice. The report can then subtract Vapi costs from invoice lines after the late-invoice waiting period. It skips ambiguous assignments and test invoices. This figure includes outstanding invoices and excludes other operating costs. It cannot establish profit or missed overages. For an overage check, use the terms below.
 
 ### Reuse one plan across months in the web app
