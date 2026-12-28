@@ -4,7 +4,19 @@
 
 Check one closed calendar month across many customers. Compare minutes above the allowance with quantities on Stripe invoices. See which accounts cost more in Vapi than the combined base and usage lines. No automatic charges, refunds, routing changes or service blocks.
 
-### First connection
+### Check a closed month without installing software
+
+[Open Revenue Recovery](https://www.vyldor.com/app/recovery), review the data requirements and choose **Connect**. Approve Stripe and Vapi US separately. The web app checks the previous UTC calendar month. Access lasts up to one hour. Only connect eligible workspaces whose results exclude personal details, messages and sensitive data.
+
+**Does rounding explain the difference?** Two calls lasting 20 minutes 15 seconds and 14 minutes 45 seconds add up to 35 minutes. Rounding each call up first gives 21 + 15 = 36. With 25 shared included minutes, the invoice should show either 10 or 11 extra minutes, depending on the contract.
+
+The web app compares both calculations. When the amounts differ, the customer stays out of the potential shortfall total until the rule is known. Select **Match a plan → Call duration** or use optional Stripe invoice metadata `vyldor_rounding` with `elapsed` or `minute` alongside the matching fields below. Other increments or minimum call charges need separate review.
+
+If you compared your own month, use **Send feedback by email** in the report. Tell us which rule you use and whether the result matched. Omit customer information, amounts, keys and invoices.
+
+### Local monitor v0.9.1 · elapsed time only
+
+The following setup and calculation rules apply to the downloadable monitor.
 
 1. Unzip on a trusted machine with Python 3.11+. On macOS open **Vyldor Recovery.command**. It creates a private environment and installs the Stripe Python SDK from PyPI. For other platforms create a virtual environment, install `stripe==17.2.0` and run `python recovery_app.py`.
 2. Provide a [restricted Stripe key](https://docs.stripe.com/keys) with read access to invoices and a [Vapi private key](https://docs.vapi.ai/api-reference/analytics/get) at the hidden terminal prompts or through your secret manager as STRIPE_RESTRICTED_KEY and VAPI_PRIVATE_KEY. Use an isolated Vapi workspace for Stripe test data. Never share keys in chat or email. The app keeps them in process memory. Rotate them at the provider if exposed.
